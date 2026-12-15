@@ -1,0 +1,39 @@
+{
+  "name": "isitleaking",
+  "version": "0.1.0",
+  "description": "Check if your vibe-coded app (Lovable, Bolt, Replit, Cursor + Supabase/Firebase) is leaking user data or API keys. Tests like a stranger AND like a second signed-in user, then gives you the exact fix.",
+  "bin": {
+    "isitleaking": "bin/isitleaking.js"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/run.js"
+  },
+  "keywords": [
+    "security",
+    "supabase",
+    "rls",
+    "lovable",
+    "bolt",
+    "vibe-coding",
+    "secrets",
+    "firebase",
+    "scanner"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shweta0129/isitleaking.git"
+  },
+  "homepage": "https://github.com/Shweta0129/isitleaking#readme",
+  "author": "Shweta"
+}

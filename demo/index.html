@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wanderly · find your travel buddy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif;background:#fff8f1;color:#2b2118}
+header{padding:22px 24px;display:flex;justify-content:space-between;align-items:center}header b{font-size:22px;color:#e2552b}
+main{max-width:760px;margin:0 auto;padding:0 20px 60px}.hero{background:linear-gradient(135deg,#ff8a5b,#e2552b);color:#fff;border-radius:22px;padding:34px;margin-bottom:22px}
+.hero h1{margin:0 0 6px;font-size:34px;line-height:1.1}.card{background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 0 #f1e3d6}
+input,textarea{width:100%;padding:10px 12px;border:1px solid #e9d8c8;border-radius:10px;font:inherit;margin:4px 0 10px}
+button{background:#e2552b;color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}button.ghost{background:#fbe9dd;color:#a5401f}
+.row{display:flex;gap:10px}.muted{color:#8a7a6c;font-size:14px}.msg{padding:10px 12px;background:#fff3ea;border-radius:12px;margin:6px 0}.hidden{display:none}
+</style>
+<script src="/config.js"></script>
+<script type="module" src="/app.js"></script>
+</head><body>
+<header><b>✈ Wanderly</b><span id="who" class="muted"></span></header>
+<main>
+  <section class="hero"><h1>Find a travel buddy.<br>Split the villa.</h1><div>Verified travellers, private messages, one-tap trip ideas.</div></section>
+  <section id="auth" class="card">
+    <h3>Sign in or create an account</h3>
+    <input id="email" placeholder="you@email.com"><input id="password" type="password" placeholder="password">
+    <div class="row"><button id="signin">Sign in</button><button class="ghost" id="signup">Create account</button></div>
+    <p id="authmsg" class="muted"></p>
+  </section>
+  <section id="app" class="hidden">
+    <div class="card"><h3>Your travel profile</h3><p class="muted">We need your passport number to book shared stays.</p>
+      <input id="full_name" placeholder="Full name"><input id="passport" placeholder="Passport number"><button id="save">Save profile</button></div>
+    <div class="card"><h3>Messages</h3><div id="messages"></div><textarea id="body" placeholder="Say hi…"></textarea><button id="send">Send</button></div>
+    <div class="card"><h3>Trip ideas ✨</h3><input id="where" placeholder="Where to?"><button id="idea">Get AI ideas</button><p id="ideas" class="muted"></p></div>
+    <div class="card"><h3>Upload passport scan</h3><input type="file" id="scan"><button id="upload" class="ghost">Upload</button></div>
+  </section>
+  <section class="card"><h3>Popular destinations</h3><div id="dest" class="muted">Loading…</div></section>
+</main></body></html>
