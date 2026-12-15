@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>isitleaking: is your vibe-coded app leaking?</title>
+<meta name="description" content="Free check for apps built with Lovable, Bolt, Replit or Cursor on Supabase or Firebase. Finds leaked API keys and data any stranger or logged-in user can read, then gives you the fix.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d12;--panel:#11141c;--line:#1f2533;--ink:#e8eaf0;--mute:#9099ad;--red:#ff4545;--amber:#ffb020;--green:#2bd576;--blue:#6aa8ff}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ink)}code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0}nav b{font:700 20px "Space Grotesk";letter-spacing:-.01em}nav b span{color:var(--red)}
+nav a{color:var(--mute);text-decoration:none;margin-left:18px;font-size:15px}nav a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:center;padding:36px 0 64px}
+h1{font:700 clamp(38px,5.4vw,60px)/1.04 "Space Grotesk";letter-spacing:-.03em;margin:0 0 18px}
+.lead{font-size:19px;color:#c4cad8;margin:0 0 28px;max-width:34em}
+form.scan{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px}
+input[type=url],input[type=text]{flex:1;background:transparent;border:0;color:var(--ink);font:16px Inter;padding:12px 12px;outline:none}
+button{background:var(--red);color:#fff;border:0;border-radius:11px;padding:12px 20px;font:600 16px Inter;cursor:pointer;min-height:44px}
+button.ghost{background:#1b2130;color:var(--ink)}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.small{color:var(--mute);font-size:14px;margin-top:12px}
+.mock{background:#10131b;border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 30px 80px #0008;background-image:radial-gradient(ellipse at top left,#ff454522,transparent 60%)}
+.mock .v{font:700 54px/1 "Space Grotesk";color:var(--red);letter-spacing:-.03em}.mock .s{color:var(--mute);margin:6px 0 18px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:#0b0d12;margin:6px 0;font-size:14px}
+.row code{color:#cfd5e2}.bad{color:#ff6b6b;font-weight:600}.ok{color:var(--green);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px;margin:0 0 18px}
+.card h2{font:700 24px "Space Grotesk";margin:0 0 8px}.card p{color:#c4cad8;margin:0 0 12px}
+.code{position:relative;background:#07090d;border:1px solid var(--line);border-radius:12px;padding:14px 14px;margin:10px 0;overflow-x:auto}
+.code pre{margin:0;white-space:pre-wrap;word-break:break-all;font-size:13.5px;color:#d7dceb}.code button{position:absolute;right:8px;top:8px;padding:6px 12px;min-height:0;font-size:13px;background:#1f2533}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}.tabs button{background:#171c28;color:var(--mute);font-size:14px;padding:8px 14px;min-height:36px}.tabs button.on{background:#262e40;color:var(--ink)}
+label.own{display:flex;gap:10px;align-items:flex-start;margin:16px 0;color:#c4cad8}label.own input{width:20px;height:20px;margin-top:2px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:10px 0 60px}
+.how div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.how b{display:block;font:700 19px "Space Grotesk";margin:10px 0 6px}.how p{margin:0;color:#b5bccb;font-size:15px}
+.how svg{width:44px;height:44px}
+h3.sec{font:700 30px "Space Grotesk";letter-spacing:-.02em;margin:40px 0 16px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:60px}.vs div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.vs ul{margin:8px 0 0;padding-left:20px;color:#c4cad8}.vs h4{margin:0;font:700 18px "Space Grotesk"}
+#status{display:none;align-items:center;gap:14px;font-size:17px}.spin{width:22px;height:22px;border:3px solid #2a3142;border-top-color:var(--red);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.err{color:#ff8a8a;margin-top:10px}
+iframe{width:100%;border:0;border-radius:18px;background:#0b0d12;min-height:600px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+footer{border-top:1px solid var(--line);padding:28px 0 50px;color:var(--mute);font-size:14px}
+.hidden{display:none!important}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}.how,.vs{grid-template-columns:minmax(0,1fr)}form.scan{flex-direction:column}}
+</style></head><body>
+<div class="wrap">
+<nav><b>isit<span>leaking</span></b><div><a href="#how">How it works</a><a href="https://github.com/Shweta0129/isitleaking">GitHub</a><a href="https://www.npmjs.com/package/isitleaking">npm</a></div></nav>
+
+<section class="hero">
+  <div>
+    <h1>Is your vibe-coded app leaking?</h1>
+    <p class="lead">Built with Lovable, Bolt, Replit or Cursor? Paste your link. We check it like a stranger <em>and</em> like a second logged-in user, find leaked API keys and readable user data, and give you the exact fix. Free.</p>
+    <form class="scan" id="f1"><input id="url" type="url" required placeholder="https://your-app.lovable.app" aria-label="Your app's address"><button id="go">Check my app</button></form>
+    <p class="small">Only for apps you own: you'll prove it with a one-line tag. Nothing is stored. Open source.</p>
+    <p class="err" id="e1"></p>
+  </div>
+  <div class="mock" aria-hidden="true">
+    <div class="v">LEAKING</div><div class="s">4 critical · 1 high</div>
+    <div class="row"><code>profiles</code><span class="bad">stranger can read 5 rows</span></div>
+    <div class="row"><code>messages</code><span class="bad">any user can read 4 DMs</span></div>
+    <div class="row"><code>trips</code><span class="ok">private ✓</span></div>
+    <div class="row"><code>config.js</code><span class="bad">OpenAI key exposed</span></div>
+    <div class="row"><code>passport-scans</code><span class="bad">files listable</span></div>
+  </div>
+</section>
+
+<section id="verify" class="card hidden">
+  <h2>Step 2 · Prove <span id="host"></span> is yours</h2>
+  <p>Add this tag inside the <code>&lt;head&gt;</code> of your app, publish, then press Verify. It's harmless and you can remove it after.</p>
+  <div class="tabs" role="tablist"><button class="on" data-t="t1">Lovable / Bolt (paste a prompt)</button><button data-t="t2">I edit the code</button><button data-t="t3">Upload a file</button></div>
+  <div id="t1" class="tab"><div class="code"><button data-copy="p1">Copy</button><pre id="p1"></pre></div></div>
+  <div id="t2" class="tab hidden"><div class="code"><button data-copy="p2">Copy</button><pre id="p2"></pre></div><p class="small">Put it in <code>index.html</code> (Vite) or your root layout's head (Next.js).</p></div>
+  <div id="t3" class="tab hidden"><p>Create <code>public/isitleaking.txt</code> containing only:</p><div class="code"><button data-copy="p3">Copy</button><pre id="p3"></pre></div></div>
+  <label class="own"><input type="checkbox" id="own"> I own this app or have written permission to test it. The scan may create one throwaway test account in it if sign-up is open.</label>
+  <label class="own"><input type="checkbox" id="pw"> Also test if strangers can edit other people's rows (writes back a value that's already there, nothing changes).</label>
+  <div class="actions"><button id="scan" disabled>Verify &amp; scan</button></div>
+  <div id="status"><div class="spin"></div><span id="msg">Loading your app…</span></div>
+  <p class="err" id="e2"></p>
+</section>
+
+<section id="result" class="hidden">
+  <div class="actions"><button class="ghost" id="dl">Download fix.sql</button><button class="ghost" id="cpp">Copy fix prompt for your AI builder</button><button class="ghost" id="again">Scan again</button></div>
+  <iframe id="report" title="Scan report"></iframe>
+</section>
+
+<h3 class="sec" id="how">How it works</h3>
+<div class="how">
+  <div><svg viewBox="0 0 44 44" fill="none" stroke="#6aa8ff" stroke-width="2.5"><rect x="5" y="8" width="34" height="26" rx="4"/><path d="M5 15h34M12 23l5 4-5 4M21 31h10"/></svg><b>1 · Reads your app like a browser</b><p>Downloads every JavaScript file your site ships and looks for secret keys: OpenAI, Stripe, Supabase service key and 20+ more.</p></div>
+  <div><svg viewBox="0 0 44 44" fill="none" stroke="#ff4545" stroke-width="2.5"><circle cx="15" cy="15" r="6"/><circle cx="30" cy="15" r="6"/><path d="M5 37c0-6 4-10 10-10s10 4 10 10M20 37c0-6 4-10 10-10s10 4 10 10"/></svg><b>2 · Tests as two people</b><p>Queries every Supabase table and storage bucket as a stranger, then as a brand-new user. Catches "RLS is on but everyone can read everything", the leak most tools miss.</p></div>
+  <div><svg viewBox="0 0 44 44" fill="none" stroke="#2bd576" stroke-width="2.5"><path d="M22 5l14 6v10c0 9-6 15-14 18C14 36 8 30 8 21V11z"/><path d="M15 22l5 5 9-10"/></svg><b>3 · Hands you the fix</b><p>Ready-to-run SQL for Supabase, plus a prompt to paste into Lovable, Bolt or Cursor. Run it, scan again, watch it go green.</p></div>
+</div>
+
+<h3 class="sec">Prefer the terminal?</h3>
+<div class="card"><p>Same checks, runs on your own machine, works for local and private apps too.</p><div class="code"><button data-copy="cli">Copy</button><pre id="cli">npx isitleaking https://your-app.lovable.app</pre></div></div>
+
+<footer>Free and open source (MIT) · <a href="https://github.com/Shweta0129/isitleaking">GitHub</a> · Values in reports are redacted. Only scan apps you own. A clean result means nothing obvious from the outside, not a guarantee.</footer>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+let target = null, last = null;
+const post = (b) => fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({ error: 'Server error' })) }));
+const copy = (text, btn) => { navigator.clipboard.writeText(text).then(() => { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = t), 1200); }).catch(() => {}); };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-copy]'); if (b) copy($(b.dataset.copy).textContent, b); const t = e.target.closest('[data-t]'); if (t) { document.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === t)); document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('hidden', x.id !== t.dataset.t)); } });
+$('f1').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('e1').textContent = ''; $('go').disabled = true;
+  const { ok, j } = await post({ action: 'token', url: $('url').value });
+  $('go').disabled = false;
+  if (!ok) { $('e1').textContent = j.error; return; }
+  target = j; const tag = `<meta name="isitleaking-verify" content="${j.token}">`;
+  $('host').textContent = j.host; $('p2').textContent = tag; $('p3').textContent = j.token;
+  $('p1').textContent = `Add this exact meta tag inside the <head> of index.html and change nothing else:\n${tag}`;
+  $('verify').classList.remove('hidden'); $('result').classList.add('hidden'); $('verify').scrollIntoView({ behavior: 'smooth' });
+});
+$('own').addEventListener('change', () => ($('scan').disabled = !$('own').checked));
+const steps = ['Loading your app like a visitor…', 'Reading your JavaScript for secret keys…', 'Finding your database…', 'Testing every table as a stranger…', 'Signing up a test user and testing again…', 'Checking storage buckets and exposed files…', 'Writing your fixes…'];
+$('scan').addEventListener('click', async () => {
+  $('e2').textContent = ''; $('scan').disabled = true; $('status').style.display = 'flex';
+  let i = 0; $('msg').textContent = steps[0]; const tick = setInterval(() => { i = Math.min(i + 1, steps.length - 1); $('msg').textContent = steps[i]; }, 2200);
+  const { ok, j } = await post({ action: 'scan', url: target.url, probeWrites: $('pw').checked });
+  clearInterval(tick); $('status').style.display = 'none'; $('scan').disabled = !$('own').checked;
+  if (!ok) { $('e2').textContent = j.error; return; }
+  last = j; const fr = $('report'); fr.srcdoc = j.html;
+  fr.onload = () => { try { fr.style.height = fr.contentDocument.documentElement.scrollHeight + 20 + 'px'; } catch {} };
+  $('dl').classList.toggle('hidden', !j.sql); $('cpp').classList.toggle('hidden', !j.prompt);
+  $('result').classList.remove('hidden'); $('result').scrollIntoView({ behavior: 'smooth' });
+});
+$('dl').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([last.sql], { type: 'text/plain' })); a.download = 'fix.sql'; a.click(); });
+$('cpp').addEventListener('click', (e) => copy(last.prompt, e.target));
+$('again').addEventListener('click', () => $('scan').click());
+}
+</script>
+</body></html>

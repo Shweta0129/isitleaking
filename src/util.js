@@ -2,21 +2,32 @@
 
 export const UA = 'isitleaking/0.1 (self-check security scanner; https://github.com/Shweta0129/isitleaking)';
 
+// Optional guard (used by the hosted website): async (url) => throws if the URL must not be fetched.
+let guard = null;
+export function setUrlGuard(fn) { guard = fn; }
+
 export async function http(url, opts = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), opts.timeout ?? 15000);
   try {
-    const res = await fetch(url, {
-      method: opts.method || 'GET',
-      headers: { 'user-agent': UA, ...(opts.headers || {}) },
-      body: opts.body,
-      redirect: 'follow',
-      signal: ctrl.signal,
-    });
+    let res, hops = 0;
+    for (;;) {
+      if (guard) await guard(url);
+      res = await fetch(url, {
+        method: opts.method || 'GET',
+        headers: { 'user-agent': UA, ...(opts.headers || {}) },
+        body: opts.body,
+        redirect: guard ? 'manual' : 'follow',
+        signal: ctrl.signal,
+      });
+      const loc = res.headers.get('location');
+      if (guard && res.status >= 300 && res.status < 400 && loc && hops++ < 5) { url = new URL(loc, url).href; continue; }
+      break;
+    }
     const text = await res.text();
     let json;
     try { json = JSON.parse(text); } catch {}
-    return { ok: res.ok, status: res.status, headers: res.headers, text, json, url: res.url };
+    return { ok: res.ok, status: res.status, headers: res.headers, text, json, url: res.url || url };
   } catch (e) {
     return { ok: false, status: 0, error: e.name === 'AbortError' ? 'timeout' : e.message, text: '', headers: new Headers() };
   } finally {

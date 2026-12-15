@@ -1,0 +1,4 @@
+{
+  "functions": { "api/scan.js": { "maxDuration": 60 } },
+  "cleanUrls": true
+}
