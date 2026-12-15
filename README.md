@@ -57,7 +57,7 @@ Same engine, no terminal needed. Paste your link, add a one-line tag to prove th
 
 Why the ownership step: a website that scanned any link would be a free tool for attacking other people's apps. The tag takes 30 seconds to add (in Lovable or Bolt, just paste the prompt we give you), and you can remove it after.
 
-Run it yourself: `ALLOW_LOCAL=1 node test/serve-web.js`, or deploy to Vercel for free (`api/scan.js` + `public/index.html`, set `ISITLEAKING_SECRET`).
+Run it yourself: `ALLOW_LOCAL=1 node test/serve-web.js`, or deploy to Vercel for free (`api/scan.js` + `public/index.html`, no settings needed).
 
 ## Options (command line)
 

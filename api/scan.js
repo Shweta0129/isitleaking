@@ -9,13 +9,15 @@ import { scan } from '../src/scan.js';
 import { htmlReport, verdict } from '../src/report.js';
 import { http, setUrlGuard } from '../src/util.js';
 
-const SECRET = process.env.ISITLEAKING_SECRET || 'dev-secret-change-me';
+// The token doesn't need to be secret: it only proves you can put a file or tag
+// on the site, which a stranger can't do for someone else's app.
+const SALT = process.env.ISITLEAKING_SALT || 'isitleaking-v1';
 const ALLOW_LOCAL = process.env.ALLOW_LOCAL === '1';
 
 export const config = { maxDuration: 60 };
 
 export function tokenFor(host) {
-  return 'isl-' + createHmac('sha256', SECRET).update('isitleaking:' + host.toLowerCase()).digest('hex').slice(0, 24);
+  return 'isl-' + createHmac('sha256', SALT).update('isitleaking:' + host.toLowerCase()).digest('hex').slice(0, 24);
 }
 
 function privateIp(ip) {
