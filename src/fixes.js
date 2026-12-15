@@ -106,6 +106,9 @@ export function buildFixes(findings, ctx) {
       f.fixText = `In Firebase console → Firestore → Rules, only let users read their own documents in "${fx.collection}".`;
       f.fixCode = `match /${fx.collection}/{docId} {\n  allow read, write: if request.auth != null && request.auth.uid == resource.data.userId;\n}`;
       prompt.push(`- Firestore collection "${fx.collection}" is readable without login. Update security rules so only the owner (resource.data.userId == request.auth.uid) can read/write.`);
+    } else if (fx.kind === 'api') {
+      f.fixText = fx.text;
+      prompt.push(fx.prompt);
     } else if (fx.kind === 'note') {
       f.fixText = fx.text;
     } else if (fx.kind === 'sourcemap') {

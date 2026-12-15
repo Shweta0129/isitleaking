@@ -20,6 +20,7 @@ Options
   --login email:pass    Test as this existing user (repeatable). Default: we sign up
                         a throwaway user if your app allows instant sign-up.
   --no-signup           Never create a test user
+  --no-api              Don't check your own server's endpoints
   --probe-writes        Also test if rows can be EDITED (writes a row's own value back,
                         so nothing changes). Off by default.
   --tables a,b,c        Extra table names to test
@@ -42,6 +43,7 @@ function parseArgs(argv) {
     else if (a === '--yes' || a === '-y' || a === '--i-own-this') o.yes = true;
     else if (a === '--login') { const v = next(); const k = v.indexOf(':'); o.logins.push({ email: v.slice(0, k), password: v.slice(k + 1) }); }
     else if (a === '--no-signup') o.noSignup = true;
+    else if (a === '--no-api') o.noApi = true;
     else if (a === '--probe-writes') o.probeWrites = true;
     else if (a === '--tables') o.tables.push(...next().split(',').map((s) => s.trim()).filter(Boolean));
     else if (a === '--supabase-url') o.supabaseUrl = next();

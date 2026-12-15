@@ -3,6 +3,7 @@ import { scanSecrets } from './secrets.js';
 import { detectSupabase, scanSupabase } from './supabase.js';
 import { detectFirebase, scanFirebase } from './firebase.js';
 import { scanExposedFiles } from './exposed.js';
+import { detectApis, scanApis } from './api.js';
 import { buildFixes } from './fixes.js';
 
 export async function scan(target, opts = {}, log = () => {}) {
@@ -47,10 +48,41 @@ export async function scan(target, opts = {}, log = () => {}) {
     res.backend = res.backend ? res.backend + ' + Firebase' : 'Firebase';
     res.findings.push(...await scanFirebase(fb, log));
   }
+  if (!opts.noApi) {
+    const apis = detectApis(site.files, site.base);
+    if (apis.length) {
+      const a = await scanApis(apis, site.files, site.base, log);
+      res.findings.push(...a.findings);
+      res.apiResults = a.apiResults;
+      const label = 'Own server (' + apis.map((b) => new URL(b).host).join(', ') + ')';
+      res.backend = res.backend ? res.backend + ' + ' + label : label;
+    }
+  }
   log('Checking for downloadable secret files (.env, .git)…');
   res.findings.push(...await scanExposedFiles(site.base));
+  res.coverage = coverage(res);
 
   res.fixes = buildFixes(res.findings, { target });
   res.durationMs = Date.now() - startedAt;
   return res;
+}
+
+// Plain-language list of what was and wasn't checked, shown in every report.
+export function coverage(res) {
+  const checked = [`Read all ${res.filesScanned} JavaScript files your site sends to visitors, looking for secret keys`];
+  if (res.tablesChecked != null) checked.push(`Tried to read ${res.tablesChecked} Supabase table(s) as a stranger${res.testedAsUser ? ' and as a freshly signed-up user' : ''}`);
+  if (/Firebase/.test(res.backend || '')) checked.push('Tried to read your Firebase database and storage without logging in');
+  for (const a of res.apiResults || []) {
+    const n = a.endpoints.filter((e) => e.method === 'GET').length;
+    checked.push(`Called ${n} endpoint(s) on your server ${new URL(a.base).host} without logging in (GET only)${a.fromSpec ? ', using its public API list' : ''}`);
+    if (a.docs.length) checked.push(`Found public API docs at ${a.docs.join(', ')}`);
+  }
+  checked.push('Tried to download .env, .git and database dump files from your site');
+  const notTested = [];
+  if (res.apiResults?.length) notTested.push('Whether one logged-in user can open another user\'s data on your server (needs two test accounts)');
+  if (res.apiResults?.some((a) => a.endpoints.some((e) => e.method !== 'GET'))) notTested.push('Endpoints that change data (POST/PUT/DELETE): listed, never called');
+  if (!res.backend) notTested.push('Your database: no Supabase, Firebase or own server was found in your site\'s code');
+  if (res.tablesChecked != null && !res.testedAsUser) notTested.push('Supabase as a logged-in user (sign-up is closed or needs email confirmation; use --login to test)');
+  notTested.push('Login, payment and business logic bugs inside your server code');
+  return { checked, notTested };
 }
