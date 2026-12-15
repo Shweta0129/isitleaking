@@ -55,7 +55,11 @@ Same engine, no terminal needed. Paste your link, add a one-line tag to prove th
 
 ![The report shown on the website, with Download fix.sql and Copy fix prompt buttons](docs/images/website-result.png)
 
-Why the ownership step: a website that scanned any link would be a free tool for attacking other people's apps. The tag takes 30 seconds to add (in Lovable or Bolt, just paste the prompt we give you), and you can remove it after.
+Why the ownership step: a website that scanned any link would be a free tool for attacking other people's apps. Your browser makes a random secret; you publish only its fingerprint as a meta tag or `isitleaking.txt`; the scan needs the secret itself. So only you can scan your app, even while the tag is still up. It takes 30 seconds (in Lovable or Bolt, just paste the prompt we give you), and you can remove it after.
+
+Every request the website makes is checked at connect time and refused if it points to a private or internal address.
+
+**Limit:** the database tests cover Supabase and Firebase. If your app uses its own server (Express, FastAPI, Render…), the report says so instead of showing a plain green result.
 
 Run it yourself: `ALLOW_LOCAL=1 node test/serve-web.js`, or deploy to Vercel for free (`api/scan.js` + `public/index.html`, no settings needed).
 

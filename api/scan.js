@@ -2,39 +2,68 @@
 // Same engine as the CLI. A full scan only runs after the visitor proves they
 // own the site (a meta tag or a small text file with a token we give them),
 // so the website can't be used to probe other people's apps.
-import { createHmac } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import https from 'node:https';
+import httpMod from 'node:http';
+import dns from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { scan } from '../src/scan.js';
 import { htmlReport, verdict } from '../src/report.js';
-import { http, setUrlGuard } from '../src/util.js';
+import { http, setUrlGuard, setFetch } from '../src/util.js';
 
-// The token doesn't need to be secret: it only proves you can put a file or tag
-// on the site, which a stranger can't do for someone else's app.
-const SALT = process.env.ISITLEAKING_SALT || 'isitleaking-v1';
 const ALLOW_LOCAL = process.env.ALLOW_LOCAL === '1';
-
 export const config = { maxDuration: 60 };
 
-export function tokenFor(host) {
-  return 'isl-' + createHmac('sha256', SALT).update('isitleaking:' + host.toLowerCase()).digest('hex').slice(0, 24);
+// Ownership proof: the visitor's browser makes a random secret and keeps it.
+// The site owner publishes only its hash (in a meta tag or isitleaking.txt).
+// A scan needs the secret itself, so a tag left on a site can't be reused by anyone else.
+export function tokenFor(host, secret) {
+  return 'isl-' + createHash('sha256').update(`isitleaking:${host.toLowerCase()}:${secret}`).digest('hex').slice(0, 32);
 }
 
 function privateIp(ip) {
-  if (isIP(ip) === 6) return /^(::1|fc|fd|fe80|::ffff:(127|10|192\.168|169\.254))/i.test(ip);
+  if (isIP(ip) === 6) {
+    const v = ip.toLowerCase();
+    if (v === '::' || v === '::1' || /^(fc|fd|fe[89ab]|ff|64:ff9b|2001:db8|100::)/.test(v)) return true;
+    const m = /^::ffff:(?:0:)?([\d.]+)$/.exec(v); return m ? privateIp(m[1]) : false;
+  }
   const [a, b] = ip.split('.').map(Number);
   return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
 }
 
 // Every request the scanner makes (pages, chunks, the Supabase API it finds, redirects)
-// must go to a public address, so the site can't be used to reach internal networks.
-if (!ALLOW_LOCAL) setUrlGuard(async (url) => {
-  const { hostname, protocol } = new URL(url);
-  if (!['http:', 'https:'].includes(protocol)) throw new Error('blocked protocol');
-  const h = hostname.replace(/^\[|\]$/g, '');
-  const ips = isIP(h) ? [{ address: h }] : await lookup(h, { all: true });
-  if (ips.some((i) => privateIp(i.address))) throw new Error('blocked private address');
-});
+// must go to a public address. The IP is checked at connect time, so a hostname that
+// resolves to a public IP first and a private one later (DNS rebinding) can't slip through.
+function safeLookup(host, opts, cb) {
+  dns.lookup(host, { ...opts, all: true }, (err, addrs) => {
+    if (err) return cb(err);
+    const bad = addrs.find((a) => privateIp(a.address));
+    if (bad) return cb(new Error('blocked private address'));
+    return opts.all ? cb(null, addrs) : cb(null, addrs[0].address, addrs[0].family);
+  });
+}
+function safeFetch(url, o = {}) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    if (!['http:', 'https:'].includes(u.protocol)) return reject(new Error('blocked protocol'));
+    if (isIP(u.hostname.replace(/^\[|\]$/g, '')) && privateIp(u.hostname.replace(/^\[|\]$/g, ''))) return reject(new Error('blocked private address'));
+    const req = (u.protocol === 'https:' ? https : httpMod).request(u, { method: o.method || 'GET', headers: o.headers, lookup: safeLookup, signal: o.signal }, (r) => {
+      const chunks = []; let size = 0;
+      r.on('data', (c) => { size += c.length; if (size > 8e6) { req.destroy(new Error('too large')); } else chunks.push(c); });
+      r.on('end', () => {
+        const buf = Buffer.concat(chunks);
+        const h = new Headers(); for (const [k, v] of Object.entries(r.headers)) h.set(k, Array.isArray(v) ? v.join(', ') : String(v));
+        resolve({ ok: r.statusCode >= 200 && r.statusCode < 300, status: r.statusCode, headers: h, url, text: async () => buf.toString('utf8') });
+      });
+      r.on('error', reject);
+    });
+    req.on('error', reject);
+    if (o.body) req.write(o.body);
+    req.end();
+  });
+}
+if (!ALLOW_LOCAL) { setFetch(safeFetch); setUrlGuard(async () => {}); }
 
 async function checkTarget(raw) {
   let u;
@@ -73,7 +102,9 @@ export default async function handler(req, res) {
   const body = await readBody(req);
   let u;
   try { u = await checkTarget(String(body.url || '').trim()); } catch (e) { return send(400, { error: e.message }); }
-  const token = tokenFor(u.host);
+  const secret = String(body.secret || '');
+  if (!/^[a-f0-9]{32,64}$/.test(secret)) return send(400, { error: 'Missing browser secret. Reload the page and try again.' });
+  const token = tokenFor(u.host, secret);
 
   if (body.action === 'token') return send(200, { host: u.host, url: u.href, token });
 
@@ -83,9 +114,11 @@ export default async function handler(req, res) {
     try {
       const res2 = await scan(u.href, { probeWrites: !!body.probeWrites }, () => {});
       const { fixes, ...plain } = res2;
+      const backendTested = !!res2.backend;
       return send(200, {
+        backendTested,
         verifiedBy: how,
-        verdict: verdict(res2.findings),
+        verdict: verdict(res2.findings, res2),
         counts: ['critical', 'high', 'medium', 'low', 'info'].reduce((o, s) => ({ ...o, [s]: res2.findings.filter((f) => f.severity === s).length }), {}),
         testUsers: plain.testUsers || [],
         html: htmlReport(res2, fixes),

@@ -4,7 +4,10 @@ export const UA = 'isitleaking/0.1 (self-check security scanner; https://github.
 
 // Optional guard (used by the hosted website): async (url) => throws if the URL must not be fetched.
 let guard = null;
+let fetchImpl = (...a) => fetch(...a);
 export function setUrlGuard(fn) { guard = fn; }
+// The website swaps in a fetch that checks the IP at connect time (no DNS-rebinding gap).
+export function setFetch(fn) { fetchImpl = fn; }
 
 export async function http(url, opts = {}) {
   const ctrl = new AbortController();
@@ -13,7 +16,7 @@ export async function http(url, opts = {}) {
     let res, hops = 0;
     for (;;) {
       if (guard) await guard(url);
-      res = await fetch(url, {
+      res = await fetchImpl(url, {
         method: opts.method || 'GET',
         headers: { 'user-agent': UA, ...(opts.headers || {}) },
         body: opts.body,

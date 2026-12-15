@@ -79,9 +79,9 @@ writeFileSync(join(outDir, 'report.html'), htmlReport(res, res.fixes));
 if (res.fixes.sql) writeFileSync(join(outDir, 'fix.sql'), res.fixes.sql);
 if (res.fixes.prompt) writeFileSync(join(outDir, 'fix-prompt.md'), res.fixes.prompt + '\n');
 const { fixes, ...plain } = res;
-writeFileSync(join(outDir, 'report.json'), JSON.stringify({ ...plain, verdict: verdict(res.findings) }, (k, v) => (k === 'fix' ? undefined : v), 2));
+writeFileSync(join(outDir, 'report.json'), JSON.stringify({ ...plain, verdict: verdict(res.findings, res) }, (k, v) => (k === 'fix' ? undefined : v), 2));
 
-if (o.json) console.log(JSON.stringify({ ...plain, verdict: verdict(res.findings) }, (k, v) => (k === 'fix' ? undefined : v), 2));
+if (o.json) console.log(JSON.stringify({ ...plain, verdict: verdict(res.findings, res) }, (k, v) => (k === 'fix' ? undefined : v), 2));
 else {
   printReport(res);
   console.log(`Report: ${join(outDir, 'report.html')}`);

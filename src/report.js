@@ -6,16 +6,17 @@ const C = process.stdout.isTTY && !process.env.NO_COLOR
 
 const SEV = { critical: ['CRITICAL', C.bgR], high: ['HIGH', C.r], medium: ['MEDIUM', C.y], low: ['LOW', C.c], info: ['INFO', C.d] };
 
-export function verdict(findings) {
+export function verdict(findings, res) {
   const n = (s) => findings.filter((f) => f.severity === s).length;
   if (n('critical') || n('high')) return { level: 'red', label: 'LEAKING', sub: `${n('critical')} critical, ${n('high')} high` };
   if (n('medium')) return { level: 'amber', label: 'NEEDS ATTENTION', sub: `${n('medium')} medium` };
+  if (res && !res.backend) return { level: 'green', label: 'NO LEAKS IN YOUR WEBSITE CODE', sub: "No Supabase or Firebase found, so your database wasn't tested. If your app has its own server, check that each user can only reach their own data." };
   return { level: 'green', label: 'NO LEAKS FOUND', sub: 'nothing obvious from the outside' };
 }
 
 export function printReport(res) {
   const f = sortFindings(res.findings);
-  const v = verdict(f);
+  const v = verdict(f, res);
   const bg = v.level === 'red' ? C.bgR : v.level === 'amber' ? C.bgY : C.bgG;
   console.log('\n' + bg + C.b + `  ${v.label}  ` + C.x + '  ' + C.d + v.sub + C.x + '\n');
   if (res.tableResults?.length) {
@@ -42,7 +43,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 export function htmlReport(res, fixes) {
   const f = sortFindings(res.findings);
-  const v = verdict(f);
+  const v = verdict(f, res);
   const col = { red: '#ff3b3b', amber: '#ffb020', green: '#22c55e' }[v.level];
   const sevCol = { critical: '#ff3b3b', high: '#ff7a45', medium: '#ffb020', low: '#38bdf8', info: '#8b93a7' };
   const counts = ['critical', 'high', 'medium', 'low', 'info'].map((s) => [s, f.filter((x) => x.severity === s).length]);

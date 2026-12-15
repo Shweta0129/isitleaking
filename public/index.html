@@ -66,7 +66,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 50px;color:var(--mute);fo
 
 <section id="verify" class="card hidden">
   <h2>Step 2 · Prove <span id="host"></span> is yours</h2>
-  <p>Add this tag inside the <code>&lt;head&gt;</code> of your app, publish, then press Verify. It's harmless and you can remove it after.</p>
+  <p><b>Why:</b> otherwise anyone could paste someone else's link and look for holes in their app. Only the owner can put this code on the site, like showing the key to prove a house is yours.</p>
+  <p>Add the code below to your app, publish, then press Verify. The code only works from this browser, and you can remove it after.</p>
   <div class="tabs" role="tablist"><button class="on" data-t="t1">Lovable / Bolt (paste a prompt)</button><button data-t="t2">I edit the code</button><button data-t="t3">Upload a file</button></div>
   <div id="t1" class="tab"><div class="code"><button data-copy="p1">Copy</button><pre id="p1"></pre></div></div>
   <div id="t2" class="tab hidden"><div class="code"><button data-copy="p2">Copy</button><pre id="p2"></pre></div><p class="small">Put it in <code>index.html</code> (Vite) or your root layout's head (Next.js).</p></div>
@@ -99,12 +100,14 @@ footer{border-top:1px solid var(--line);padding:28px 0 50px;color:var(--mute);fo
 {
 const $ = (id) => document.getElementById(id);
 let target = null, last = null;
+let secret = null; try { secret = localStorage.getItem('isl-secret'); } catch {}
+if (!secret) { const a = new Uint8Array(16); crypto.getRandomValues(a); secret = [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('isl-secret', secret); } catch {} }
 const post = (b) => fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(async (r) => ({ ok: r.ok, j: await r.json().catch(() => ({ error: 'Server error' })) }));
 const copy = (text, btn) => { navigator.clipboard.writeText(text).then(() => { const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = t), 1200); }).catch(() => {}); };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-copy]'); if (b) copy($(b.dataset.copy).textContent, b); const t = e.target.closest('[data-t]'); if (t) { document.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === t)); document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('hidden', x.id !== t.dataset.t)); } });
 $('f1').addEventListener('submit', async (e) => {
   e.preventDefault(); $('e1').textContent = ''; $('go').disabled = true;
-  const { ok, j } = await post({ action: 'token', url: $('url').value });
+  const { ok, j } = await post({ action: 'token', url: $('url').value, secret });
   $('go').disabled = false;
   if (!ok) { $('e1').textContent = j.error; return; }
   target = j; const tag = `<meta name="isitleaking-verify" content="${j.token}">`;
@@ -117,7 +120,7 @@ const steps = ['Loading your app like a visitor…', 'Reading your JavaScript fo
 $('scan').addEventListener('click', async () => {
   $('e2').textContent = ''; $('scan').disabled = true; $('status').style.display = 'flex';
   let i = 0; $('msg').textContent = steps[0]; const tick = setInterval(() => { i = Math.min(i + 1, steps.length - 1); $('msg').textContent = steps[i]; }, 2200);
-  const { ok, j } = await post({ action: 'scan', url: target.url, probeWrites: $('pw').checked });
+  const { ok, j } = await post({ action: 'scan', url: target.url, probeWrites: $('pw').checked, secret });
   clearInterval(tick); $('status').style.display = 'none'; $('scan').disabled = !$('own').checked;
   if (!ok) { $('e2').textContent = j.error; return; }
   last = j; const fr = $('report'); fr.srcdoc = j.html;
