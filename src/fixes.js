@@ -4,6 +4,9 @@
 const q = (s) => '"' + String(s).replace(/"/g, '""') + '"';
 const lit = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 
+// Columns that name each side of a conversation or deal, e.g. sender_id + receiver_id.
+const partyCols = (cols) => (cols || []).filter((c) => /^(sender|receiver|recipient|from_user|to_user|buyer|seller|participant)(_id)?$/i.test(c));
+
 function rlsSql(table, owner, cols) {
   const T = `public.${q(table)}`;
   const lines = [
@@ -23,7 +26,7 @@ function rlsSql(table, owner, cols) {
   if (owner) {
     const own = `(select auth.uid())::text = ${q(owner)}::text`;
     // Messages-style tables: both sides of the conversation may read, only the sender writes.
-    const parties = (cols || []).filter((c) => /^(sender|receiver|recipient|from_user|to_user|buyer|seller|participant)(_id)?$/i.test(c));
+    const parties = partyCols(cols);
     const readers = parties.length > 1 ? parties.map((c) => `(select auth.uid())::text = ${q(c)}::text`).join(' or ') : own;
     lines.push(
       `-- Each user can only see and change their own rows (${parties.length > 1 ? parties.join(' / ') : owner} = their user id).`,
@@ -76,12 +79,14 @@ export function buildFixes(findings, ctx) {
     if (fx.kind === 'rls' && !doneTables.has(fx.table)) {
       doneTables.add(fx.table);
       sql.push(rlsSql(fx.table, fx.owner, fx.cols));
+      const parties = partyCols(fx.cols);
+      const shared = parties.length > 1; // both sides may read, only the owner writes (same rule as rlsSql)
       f.fixText = fx.owner
-        ? `Run the SQL for "${fx.table}" in Supabase → SQL Editor. It turns on Row Level Security and replaces loose policies with "users only see their own rows" (matching ${fx.owner} to the logged-in user).`
+        ? `Run the SQL for "${fx.table}" in Supabase → SQL Editor. It turns on Row Level Security and replaces loose policies with "users only see their own rows" (matching ${shared ? parties.join(' or ') : fx.owner} to the logged-in user).`
         : `Run the SQL for "${fx.table}" in Supabase → SQL Editor. It locks the table, then you choose: public read-only, or per-user rows.`;
       f.fixCode = sql[sql.length - 1];
       prompt.push(fx.owner
-        ? `- Table "${fx.table}": enable Row Level Security and replace all existing policies so a user can only select/insert/update/delete rows where ${fx.owner} = auth.uid(). Do not use "using (true)" or "auth.role() = 'authenticated'" for this table.`
+        ? `- Table "${fx.table}": enable Row Level Security and replace all existing policies so ${shared ? `a user can only select rows where ${parties.map((c) => `${c} = auth.uid()`).join(' or ')}, and can only insert/update/delete rows where ${fx.owner} = auth.uid()` : `a user can only select/insert/update/delete rows where ${fx.owner} = auth.uid()`}. Do not use "using (true)" or "auth.role() = 'authenticated'" for this table.`
         : `- Table "${fx.table}": enable Row Level Security and remove any policy that allows everyone. Tell me which rows each user should be allowed to see before adding new policies.`);
     } else if (fx.kind === 'bucket') {
       sql.push(bucketSql(fx.bucket));

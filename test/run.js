@@ -40,7 +40,11 @@ t('fix SQL: per-user policies, both sides of a conversation can read', () => {
   assert.match(sql, /for select to authenticated using \(\(select auth\.uid\(\)\)::text = "sender_id"::text or \(select auth\.uid\(\)\)::text = "receiver_id"::text\)/);
   assert.match(sql, /for insert to authenticated with check \(\(select auth\.uid\(\)\)::text = "sender_id"::text\)/);
   assert.match(sql, /drop policy/);
-  assert.match(prompt, /messages/);
+  assert.match(prompt, /select rows where sender_id = auth\.uid\(\) or receiver_id = auth\.uid\(\), and can only insert\/update\/delete rows where sender_id = auth\.uid\(\)/);
+});
+t('fix prompt: single-owner tables keep the one-owner rule', () => {
+  const { prompt } = buildFixes([{ fix: { kind: 'rls', table: 'profiles', owner: 'id', cols: ['id', 'email'] } }], { target: 'x' });
+  assert.match(prompt, /select\/insert\/update\/delete rows where id = auth\.uid\(\)/);
 });
 t('redaction never reveals full values', () => {
   assert.equal(redactValue('priya.nair@example.com'), 'pr•••@example.com');
