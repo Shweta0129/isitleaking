@@ -1,6 +1,6 @@
 {
   "name": "isitleaking",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Check if your vibe-coded app (Lovable, Bolt, Replit, Cursor + Supabase/Firebase) is leaking user data or API keys. Tests like a stranger AND like a second signed-in user, then gives you the exact fix.",
   "bin": {
     "isitleaking": "bin/isitleaking.js"
